@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TNG STORE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+    body { font-family: 'Cairo', sans-serif; color: white; margin: 0; background-color: #050505; min-height: 100vh; overflow-x: hidden; }
+    body::before {
+        content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-image: url('https://i.postimg.cc/nzy1yk8W/IMG_20260211-184101-679.jpg');
+        background-size: cover; background-position: center; filter: blur(25px) brightness(0.3); z-index: -1;
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(15px); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    
+    /* القائمة الجانبية */
+    #sidebar { position: fixed; top: 0; right: -100%; width: 80%; height: 100%; background: #0c0c0c; z-index: 300; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); padding: 40px 20px; box-shadow: -5px 0 20px rgba(0,0,0,0.5); }
+    #sidebar.open { right: 0; }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; z-index: 250; }
+
+    .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+    .product-card { background: rgba(255, 255, 255, 0.05); border-radius: 15px; padding: 8px; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); transition: 0.3s; }
+    .product-card img { width: 100%; aspect-ratio: 1/1.2; object-fit: cover; border-radius: 10px; }
+
+    #purchaseMenu { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #080808; z-index: 400; display: none; overflow-y: auto; }
+    
+    .thumbnail-box { display: flex; gap: 10px; margin-top: 15px; justify-content: center; }
+    .thumb { width: 60px; height: 60px; border-radius: 12px; cursor: pointer; border: 2px solid transparent; object-fit: cover; background: #1a1a1a; transition: 0.2s; }
+    .thumb.active { border-color: #ffffff; transform: scale(1.05); }
+
+    .order-card { background: white; border-radius: 20px; padding: 20px; color: black; margin: 20px 12px; }
+    .custom-input { width: 100%; background: #f4f4f4; border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-bottom: 10px; outline: none; text-align: right; font-size: 14px; }
+
+    .delivery-container { display: flex; gap: 8px; margin-bottom: 15px; }
+    .delivery-option { flex: 1; border: 1px solid #ddd; border-radius: 12px; padding: 10px 5px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .delivery-option.active { border: 2px solid #000; background: #f0f7ff; font-weight: bold; }
+    .delivery-option i { font-size: 14px; margin-bottom: 4px; display: block; }
+
+    .btn-buy { background: black; color: white; width: 100%; padding: 16px; border-radius: 35px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <i class="fa-solid fa-bars text-2xl cursor-pointer" onclick="toggleSidebar()"></i>
+    <h1 class="font-bold text-lg tracking-widest">TNG STORE</h1>
+    <div style="width: 24px;"></div> </div>
+
+<div id="sidebar">
+    <div class="flex justify-between items-center mb-10 border-b border-white/10 pb-4">
+        <span class="text-xl font-bold">الأقسام</span>
+        <i class="fa-solid fa-xmark text-3xl cursor-pointer" onclick="toggleSidebar()"></i>
+    </div>
+    <div class="space-y-8 text-2xl font-semibold">
+        <div onclick="filterCat('all')" class="hover:text-gray-400 cursor-pointer">الكل</div>
+        <div onclick="filterCat('ensembles')" class="hover:text-gray-400 cursor-pointer">ENSEMBLES</div>
+        <div onclick="filterCat('hoodies')" class="hover:text-gray-400 cursor-pointer">HOODIES</div>
+        <div onclick="filterCat('tshirts')" class="hover:text-gray-400 cursor-pointer">T-SHIRTS</div>
+    </div>
+</div>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div id="mainSection">
+    <h2 class="p-4 text-xl font-bold border-r-4 border-white mr-4 mt-2" id="catTitle">اكتشف مجموعتنا</h2>
+    <div class="products-grid" id="gridDisplay"></div>
+</div>
+
+<div id="purchaseMenu">
+    <div class="p-4 flex items-center bg-black/80 sticky top-0 backdrop-blur-md z-50 border-b border-white/10">
+        <button onclick="closeMenu()" class="bg-white/10 px-5 py-2 rounded-full text-xs font-bold">← عودة</button>
+    </div>
+
+    <div class="p-4 max-w-lg mx-auto">
+        <img id="mainPImg" class="w-full h-80 object-cover rounded-2xl shadow-xl">
+        <div class="thumbnail-box" id="thumbContainer"></div>
+
+        <h2 id="pName" class="text-xl font-bold mt-4 px-2"></h2>
+        <div class="flex gap-4 my-1 px-2">
+            <span id="pPrice" class="text-xl font-bold text-white"></span>
+            <span id="pOld" class="text-gray-500 text-sm line-through"></span>
+        </div>
+
+        <div class="order-card">
+            <input type="text" id="custName" placeholder="الاسم الكامل" class="custom-input">
+            <input type="tel" id="custPhone" placeholder="رقم الهاتف" class="custom-input">
+            <input type="text" id="custAddress" placeholder="الولاية والبلدية" class="custom-input">
+
+            <p class="font-bold mb-2 text-xs text-gray-500">طريقة التوصيل:</p>
+            <div class="delivery-container">
+                <div class="delivery-option active" id="optOffice" onclick="setDelivery('office', 600)">
+                    <i class="fa-solid fa-building"></i>
+                    <p>للمكتب</p><span>60 الف</span>
+                </div>
+                <div class="delivery-option" id="optHome" onclick="setDelivery('home', 900)">
+                    <i class="fa-solid fa-house-chimney"></i>
+                    <p>للمنزل</p><span>90 الف</span>
+                </div>
+            </div>
+
+            <button class="btn-buy" onclick="confirmOrder()">
+                <span id="totalText">تأكيد الطلب</span>
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const token = "8356805368:AAEy8AILHp8lODLxPeS-Gp6dxUQduoWrtVc";
+const chat_id = "8293116710";
+
+const products = [
+    { id: 0, category: "ensembles", name: "Baggy Joggers Special", price: 2000, old: "7,500 DA", imgs: { black: "https://i.postimg.cc/tggsN9Hx/IMG_20260210_223006_028.jpg", white: "https://i.postimg.cc/Gpp4xb1h/IMG_20260210_223009_331.jpg" } },
+    { id: 1, category: "hoodies", name: "Hoodie TNG Classic", price: 2400, old: "4,500 DA", imgs: { black: "https://i.postimg.cc/kGTGLZCL/IMG_20260210_222158_000.jpg", white: "https://i.postimg.cc/T1t1BSG8/IMG_20260210_222155_392.jpg" } },
+    { id: 2, category: "hoodies", name: "Sweet Shirt Premium", price: 2200, old: "5,900 DA", imgs: { black: "https://i.postimg.cc/L889rvQc/IMG_20260210_224341_709.jpg", white: "https://i.postimg.cc/3xx8P9fc/IMG_20260210_224344_638.jpg" } },
+    { id: 3, category: "ensembles", name: "Ensemble Full Set", price: 7200, old: "8,500 DA", imgs: { black: "https://i.postimg.cc/Qdd8RSnr/IMG_20260210_224348_639.jpg", white: "https://i.postimg.cc/mggL0Vp0/IMG_20260210_224350_951.jpg" } },
+    { id: 4, category: "ensembles", name: "Ensemble New Edition", price: 7500, old: "9,000 DA", imgs: { black: "https://i.postimg.cc/KYryjMWw/IMG_20260210_225601_843.jpg", white: "https://i.postimg.cc/PqzkJw70/IMG_20260210_225603_585.jpg" } }
+];
+
+let activeP = null;
+let selColor = "أسود";
+let deliveryCost = 600;
+let deliveryName = "للمكتب";
+
+function toggleSidebar() {
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("overlay");
+    if(sidebar.classList.contains("open")) {
+        sidebar.classList.remove("open");
+        overlay.style.display = "none";
+    } else {
+        sidebar.classList.add("open");
+        overlay.style.display = "block";
+    }
+}
+
+function filterCat(c) {
+    displayProducts(c);
+    toggleSidebar();
+    document.getElementById("catTitle").innerText = c === 'all' ? "جميع الموديلات" : c.toUpperCase();
+}
+
+function displayProducts(filter = 'all') {
+    const grid = document.getElementById("gridDisplay");
+    grid.innerHTML = "";
+    const list = filter === 'all' ? products : products.filter(p => p.category === filter);
+    list.forEach(p => {
+        grid.innerHTML += `
+            <div class="product-card" onclick="openPurchase(${p.id})">
+                <img src="${p.imgs.black}">
+                <div class="p-2">
+                    <p class="font-bold text-xs truncate text-gray-200">${p.name}</p>
+                    <p class="text-white font-bold mt-1 text-sm">${p.price} DA</p>
+                </div>
+            </div>`;
+    });
+}
+
+function openPurchase(id) {
+    activeP = products.find(p => p.id === id);
+    document.getElementById("purchaseMenu").style.display = "block";
+    document.getElementById("pName").innerText = activeP.name;
+    document.getElementById("pPrice").innerText = activeP.price + " DA";
+    document.getElementById("pOld").innerText = activeP.old;
+    
+    document.getElementById("thumbContainer").innerHTML = `
+        <img src="${activeP.imgs.black}" class="thumb active" onclick="changeImage('black', this)">
+        <img src="${activeP.imgs.white}" class="thumb" onclick="changeImage('white', this)">
+    `;
+    changeImage('black', document.querySelector('.thumb'));
+    updateTotal();
+}
+
+function changeImage(color, el) {
+    selColor = (color === 'black' ? "أسود" : "أبيض");
+    document.getElementById("mainPImg").src = activeP.imgs[color];
+    document.querySelectorAll(".thumb").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+}
+
+function setDelivery(type, cost) {
+    deliveryCost = cost;
+    deliveryName = (type === 'office' ? "للمكتب" : "للمنزل");
+    document.querySelectorAll(".delivery-option").forEach(d => d.classList.remove("active"));
+    document.getElementById(type === 'office' ? 'optOffice' : 'optHome').classList.add("active");
+    updateTotal();
+}
+
+function updateTotal() {
+    const total = activeP.price + deliveryCost;
+    document.getElementById("totalText").innerText = `تأكيد الطلب - ${total} DA`;
+}
+
+function closeMenu() { document.getElementById("purchaseMenu").style.display = "none"; }
+
+function confirmOrder() {
+    const n = document.getElementById("custName").value;
+    const p = document.getElementById("custPhone").value;
+    const a = document.getElementById("custAddress").value;
+    if(!n || !p || !a) { alert("يرجى ملء المعلومات"); return; }
+
+    const message = `🛒 طلب جديد:\n- المنتج: ${activeP.name}\n- اللون: ${selColor}\n- الشحن: ${deliveryName}\n- المبلغ: ${activeP.price + deliveryCost} DA\n- الاسم: ${n}\n- الهاتف: ${p}\n- العنوان: ${a}`;
+
+    fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ chat_id: chat_id, text: message })
+    }).then(() => {
+        alert("✅ تم إرسال طلبك بنجاح!");
+        closeMenu();
+    });
+}
+
+displayProducts();
+</script>
+</body>
+</html>
